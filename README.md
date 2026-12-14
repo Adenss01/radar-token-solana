@@ -10,8 +10,8 @@ Built for the CoinGecko × Superteam **Long Tail: Analytics, Data & Media**
 track (Dec 2026). Everything in this repo was built during the hackathon
 window, starting 14 Dec 2026.
 
-![Dashboard](screenshots/dashboard.png)
-![Token detail with on-chain check](screenshots/detail.png)
+![Dashboard](dashboard.png)
+![Token detail with on-chain check](detail.png)
 
 ## The insight
 
