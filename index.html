@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar Token Solana — Jangan Jadi Exit Liquidity</title>
+<meta name="description" content="Scan new & trending Solana pools with CoinGecko onchain data. A plain-language danger score so beginners don't become exit liquidity.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#070b14;color:#e8eef7;font-family:Verdana,Geneva,sans-serif;font-size:15px;line-height:1.45}
+a{color:#7ee2a8}
+.wrap{max-width:1180px;margin:0 auto;padding:0 14px 60px}
+.topbar{background:#0b1220;border-bottom:3px solid #14f195;padding:10px 0}
+.topbar .wrap{display:flex;flex-wrap:wrap;align-items:center;padding-bottom:0}
+.logo{font-size:22px;font-weight:bold;letter-spacing:.5px}
+.logo .dot{color:#14f195}
+.logo small{display:block;font-size:11px;font-weight:normal;color:#93a5bd;letter-spacing:1.5px;text-transform:uppercase}
+.spacer{flex:1}
+.pill{display:inline-block;background:#12203a;border:1px solid #24406b;border-radius:999px;padding:5px 12px;font-size:13px;margin:4px 0 4px 8px}
+.pill b{color:#14f195}
+button{font-family:inherit;cursor:pointer}
+.langbtn{background:#12203a;color:#e8eef7;border:1px solid #24406b;border-radius:999px;padding:6px 14px;font-size:13px;margin-left:8px}
+.langbtn.on{background:#14f195;color:#06281a;font-weight:bold;border-color:#14f195}
+.hero{padding:34px 0 8px}
+.hero h1{font-size:40px;line-height:1.12;max-width:820px}
+.hero h1 .red{color:#ff5a5a}
+.hero p{color:#aebdd2;max-width:760px;margin-top:12px;font-size:16px}
+.stats{display:flex;flex-wrap:wrap;margin:22px -6px 0}
+.stat{flex:1 1 160px;background:#0d1626;border:1px solid #1d2f4d;border-radius:14px;padding:14px 16px;margin:6px}
+.stat .num{font-size:30px;font-weight:bold}
+.stat .lbl{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#93a5bd;margin-top:2px}
+.stat.danger .num{color:#ff5a5a}.stat.ok .num{color:#14f195}.stat.warn .num{color:#ffc24d}
+.insight{background:#101d33;border-left:5px solid #ffc24d;border-radius:10px;padding:14px 18px;margin-top:18px;font-size:16px}
+.insight b{color:#ffc24d}
+.controls{display:flex;flex-wrap:wrap;align-items:center;margin:26px -4px 6px}
+.tab{background:#0d1626;color:#c6d3e6;border:1px solid #24406b;border-radius:999px;padding:8px 16px;font-size:14px;margin:4px}
+.tab.on{background:#14f195;color:#06281a;font-weight:bold;border-color:#14f195}
+.searchbox{display:flex;flex:1 1 300px;margin:4px}
+.searchbox input{flex:1;background:#0d1626;border:1px solid #24406b;border-radius:999px 0 0 999px;color:#e8eef7;padding:9px 16px;font-size:14px;font-family:inherit;min-width:0}
+.searchbox button{background:#9945ff;color:#fff;border:1px solid #9945ff;border-radius:0 999px 999px 0;padding:9px 18px;font-size:14px;font-weight:bold}
+.meta{color:#7d90ab;font-size:12px;margin:8px 2px}
+.banner{display:none;background:#3a2a08;border:1px solid #ffc24d;color:#ffd98a;border-radius:10px;padding:12px 16px;margin-top:16px}
+.grid{display:flex;flex-wrap:wrap;margin:10px -7px}
+.card{flex:1 1 330px;max-width:560px;background:#0d1626;border:1px solid #1d2f4d;border-radius:16px;padding:16px;margin:7px;cursor:pointer}
+.card:hover{border-color:#14f195}
+.card.sel{border-color:#9945ff;box-shadow:0 0 0 2px #9945ff inset}
+.card .head{display:flex;align-items:center}
+.card img{width:40px;height:40px;border-radius:50%;background:#12203a;margin-right:10px}
+.card .sym{font-size:19px;font-weight:bold;word-break:break-word}
+.card .sub{font-size:12px;color:#93a5bd}
+.badge{margin-left:auto;font-size:11px;font-weight:bold;letter-spacing:1px;padding:5px 10px;border-radius:999px;white-space:nowrap}
+.badge.danger{background:#4a1212;color:#ff8a8a;border:1px solid #ff5a5a}
+.badge.warn{background:#3a2a08;color:#ffd98a;border:1px solid #ffc24d}
+.badge.ok{background:#07301f;color:#7ee2a8;border:1px solid #14f195}
+.scorebar{height:12px;background:#12203a;border-radius:999px;margin:14px 0 6px;overflow:hidden}
+.scorebar i{display:block;height:100%;border-radius:999px}
+.scoreline{display:flex;justify-content:space-between;font-size:12px;color:#93a5bd}
+.scoreline b{color:#e8eef7;font-size:15px}
+.nums{display:flex;flex-wrap:wrap;margin:12px -4px 0}
+.nums div{flex:1 1 30%;margin:4px;background:#0a1322;border-radius:10px;padding:8px 10px}
+.nums .v{font-weight:bold;font-size:15px}
+.nums .k{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#7d90ab}
+.up{color:#14f195}.down{color:#ff5a5a}
+.reasons{margin:12px 0 0 18px;color:#c6d3e6;font-size:13.5px}
+.reasons li{margin:4px 0}
+.detail{background:#0d1626;border:2px solid #9945ff;border-radius:16px;padding:20px;margin-top:22px;display:none}
+.detail h2{font-size:24px}
+.detail .cols{display:flex;flex-wrap:wrap;margin:0 -10px}
+.detail .col{flex:1 1 300px;margin:10px}
+.detail h3{font-size:13px;letter-spacing:1.2px;text-transform:uppercase;color:#93a5bd;margin-bottom:10px}
+.kv{display:flex;justify-content:space-between;border-bottom:1px solid #1d2f4d;padding:7px 0;font-size:14px}
+.kv span:first-child{color:#93a5bd}
+.kv b{text-align:right;word-break:break-all;margin-left:14px}
+.flag{border-radius:10px;padding:10px 14px;margin:8px 0;font-size:14px}
+.flag.bad{background:#4a1212;border:1px solid #ff5a5a}
+.flag.good{background:#07301f;border:1px solid #14f195}
+.flag.mid{background:#12203a;border:1px solid #24406b}
+canvas.chart{width:100%;height:170px;background:#0a1322;border-radius:12px}
+.btn{background:#14f195;color:#06281a;border:none;border-radius:999px;padding:10px 20px;font-size:14px;font-weight:bold;margin:6px 8px 0 0}
+.btn.alt{background:#12203a;color:#e8eef7;border:1px solid #24406b}
+.btn.purple{background:#9945ff;color:#fff}
+.how{display:flex;flex-wrap:wrap;margin:34px -7px 0}
+.how .box{flex:1 1 260px;background:#0d1626;border:1px solid #1d2f4d;border-radius:16px;padding:18px;margin:7px}
+.how h3{margin-bottom:8px;font-size:16px}
+.how p{color:#aebdd2;font-size:14px}
+.walletbar{background:#0d1626;border:1px solid #1d2f4d;border-radius:16px;padding:16px 18px;margin-top:26px;display:flex;flex-wrap:wrap;align-items:center}
+.walletbar .grow{flex:1 1 260px}
+.walletbar h3{font-size:16px}
+.walletbar p{color:#aebdd2;font-size:13.5px}
+footer{margin-top:44px;color:#7d90ab;font-size:13px;border-top:1px solid #1d2f4d;padding-top:18px}
+.loading{padding:50px 0;text-align:center;color:#93a5bd;font-size:17px}
+@media(max-width:640px){.hero h1{font-size:30px}.card{max-width:none}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap">
+  <div class="logo">RADAR<span class="dot">●</span>SOLANA<small id="tagline">Jangan jadi exit liquidity</small></div>
+  <div class="spacer"></div>
+  <span class="pill" id="solpill">SOL …</span>
+  <button class="langbtn on" id="btn-id" onclick="setLang('id')">ID</button>
+  <button class="langbtn" id="btn-en" onclick="setLang('en')">EN</button>
+</div></div>
+
+<div class="wrap">
+  <div class="hero">
+    <h1 id="h1"></h1>
+    <p id="hero-p"></p>
+  </div>
+
+  <div class="banner" id="sample-banner"></div>
+  <div class="stats" id="stats"></div>
+  <div class="insight" id="insight" style="display:none"></div>
+
+  <div class="controls" id="tabs"></div>
+  <div class="controls">
+    <div class="searchbox">
+      <input id="q" type="text">
+      <button onclick="doSearch()" id="search-btn"></button>
+    </div>
+    <button class="tab" onclick="loadData(true)" id="refresh-btn"></button>
+  </div>
+  <div class="meta" id="meta"></div>
+
+  <div id="list"><div class="loading" id="loading"></div></div>
+  <div class="detail" id="detail"></div>
+
+  <div class="walletbar">
+    <div class="grow">
+      <h3 id="wallet-h"></h3>
+      <p id="wallet-p"></p>
+      <p id="wallet-out" style="margin-top:6px;color:#7ee2a8"></p>
+    </div>
+    <button class="btn purple" onclick="connectWallet()" id="wallet-btn"></button>
+  </div>
+
+  <div class="how" id="how"></div>
+
+  <footer id="footer"></footer>
+</div>
+<script>
+var GT = "https://api.geckoterminal.com/api/v2";
+var CG = "https://api.coingecko.com/api/v3";
+var RPCS = ["https://api.mainnet-beta.solana.com", "https://solana-rpc.publicnode.com"];
+var lang = "id";
+var pools = [];
+var filter = "all";
+var selected = null;
+var sampleMode = false;
+var dataTime = null;
+
+var T = {
+  id: {
+    tagline: "Jangan jadi exit liquidity",
+    h1: "Token baru tiap menit. <span class='red'>Kebanyakan jebakan.</span>",
+    hero: "Radar ini memindai pool Solana yang baru lahir dan yang lagi trending pakai data onchain CoinGecko, lalu menerjemahkannya jadi satu skor bahaya + alasan bahasa manusia. Bukan sinyal beli — alat buat bilang \u201Cnggak dulu\u201D dengan percaya diri.",
+    scanned: "Pool dipindai", dangerZone: "Zona bahaya", medLiq: "Median likuiditas", avgNew: "Rata-rata skor pool baru",
+    tabs: { all: "Semua", new: "Baru lahir", trending: "Trending", danger: "Paling bahaya", safer: "Relatif aman" },
+    searchPh: "Tempel alamat mint token, atau ketik nama token…",
+    search: "Cek token", refresh: "Muat ulang",
+    loading: "Memindai pool Solana…",
+    sample: "MODE CONTOH — API CoinGecko lagi kena rate-limit, jadi ini data contoh berlabel jelas, bukan data live. Coba Muat ulang sebentar lagi.",
+    score: "Skor bahaya", liq: "Likuiditas", fdv: "FDV", vol: "Volume 24j", age: "Umur pool", ch1: "Harga 1j", ch24: "Harga 24j", tx: "Tx 24j (beli/jual)",
+    danger: "BAHAYA", warn: "HATI-HATI", ok: "RELATIF AMAN",
+    fresh: "BARU", trend: "TRENDING",
+    insight: function (pctNew, pctTrend, med) {
+      return "Temuan radar: <b>" + pctNew + "% pool yang baru lahir</b> langsung masuk zona bahaya, dibanding " + pctTrend + "% di pool trending. Median likuiditasnya cuma <b>" + med + "</b> — satu jualan besar bisa mengosongkan pool. Yang trending belum tentu aman, tapi yang baru lahir hampir selalu lebih berbahaya.";
+    },
+    meta: function (n, when) { return n + " pool • data CoinGecko (GeckoTerminal) • diperbarui " + when + " • klik kartu buat cek on-chain-nya"; },
+    noResult: "Nggak ketemu. Cek lagi alamat mint-nya, atau coba nama token lain.",
+    walletH: "Cek wallet Solana kamu",
+    walletP: "Hubungkan Phantom buat lihat saldo SOL langsung dari RPC Solana. Read-only — radar ini nggak pernah minta tanda tangan transaksi.",
+    walletBtn: "Hubungkan Phantom",
+    noWallet: "Phantom nggak terdeteksi di browser ini. Buka halaman ini dari browser Phantom, atau tempel alamat wallet di kotak pencarian lalu klik Cek token.",
+    how: [
+      ["1. Data CoinGecko yang kerja", "Pool baru + trending di Solana diambil live dari API onchain CoinGecko (GeckoTerminal): likuiditas, FDV, volume, transaksi beli/jual, perubahan harga. Harga SOL dari CoinGecko."],
+      ["2. Skor bahaya, bukan ramalan", "Likuiditas tipis, umur hitungan menit, FDV jauh di atas likuiditas, tekanan jual, pump ekstrem — tiap tanda menambah skor dan ditulis alasannya. Skor tinggi = alasan buat menjauh, bukan jaminan rug."],
+      ["3. Verifikasi on-chain Solana", "Klik token buat cek langsung ke RPC Solana: mint authority & freeze authority masih aktif atau sudah dicabut, supply, dan program tokennya. Itu fakta on-chain, bukan opini."],
+      ["4. Bagikan verdict-nya", "Satu klik menyalin ringkasan atau mengunduh kartu gambar buat dibagikan ke grup — biar temanmu nggak jadi exit liquidity berikutnya."]
+    ],
+    footer: "Data pasar & onchain: <a href='https://www.coingecko.com' target='_blank'>CoinGecko</a> / <a href='https://www.geckoterminal.com' target='_blank'>GeckoTerminal</a> (keyless public API, di-cache 4 menit). Verifikasi mint & wallet: RPC publik Solana. Ini alat edukasi, bukan nasihat keuangan. Skor bahaya adalah heuristik transparan — selalu DYOR.",
+    rLiq: function (v) { return "Likuiditas cuma " + v + " — jualan kecil saja bisa menjatuhkan harga."; },
+    rAge: function (v) { return "Pool baru berumur " + v + " — belum terbukti apa-apa."; },
+    rRatio: function (v) { return "FDV " + v + "x likuiditasnya — valuasi di atas kertas, uang aslinya tipis."; },
+    rPump: function (v) { return "Harga sudah naik " + v + " dalam 1 jam — kamu mungkin exit liquidity-nya."; },
+    rDump: function (v) { return "Harga jatuh " + v + " dalam 1 jam — lagi dibuang pemilik awal."; },
+    rSell: function (v) { return v + "% transaksi 1 jam terakhir adalah jualan — tekanan jual dominan."; },
+    rChurn: function (v) { return "Volume 24j " + v + "x likuiditas — pola churn/wash, bukan permintaan sehat."; },
+    rQuiet: "Transaksi 24 jam sangat sepi — keluar nanti bisa susah.",
+    rOk: "Nggak ada tanda bahaya besar dari data pool saat ini. Tetap bukan jaminan aman.",
+    detail: "Detail & cek on-chain", chart: "Harga 24 jam terakhir (CoinGecko OHLCV)", onchain: "Fakta on-chain (RPC Solana)",
+    mintAuth: "Mint authority", freezeAuth: "Freeze authority", supply: "Supply", program: "Program token", mintAddr: "Alamat mint", poolAddr: "Alamat pool",
+    revoked: "Sudah dicabut ✓", active: "MASIH AKTIF ⚠",
+    mintBad: "Mint authority masih aktif — pembuatnya bisa mencetak token baru kapan saja dan mengencerkan peganganmu.",
+    mintGood: "Mint authority sudah dicabut — supply tidak bisa ditambah diam-diam.",
+    freezeBad: "Freeze authority masih aktif — wallet pemegang bisa dibekukan sepihak.",
+    freezeGood: "Freeze authority sudah dicabut — tokenmu tidak bisa dibekukan pembuatnya.",
+    checking: "Mengecek ke RPC Solana…", rpcFail: "RPC Solana lagi nggak menjawab. Coba klik lagi sebentar lagi.",
+    copyBtn: "Salin verdict", cardBtn: "Unduh kartu gambar", gtBtn: "Lihat di GeckoTerminal",
+    copied: "Verdict tersalin — tempel di grup kamu.",
+    share: function (sym, score, verdict, reasons) {
+      return "📡 RADAR SOLANA: " + sym + " — Skor bahaya " + score + "/100 (" + verdict + ")\n" + reasons.map(function (r) { return "• " + r; }).join("\n") + "\nData: CoinGecko/GeckoTerminal. Bukan nasihat keuangan.";
+    },
+    mins: "mnt", hours: "jam", days: "hari"
+  },
+  en: {
+    tagline: "Don't be the exit liquidity",
+    h1: "New tokens every minute. <span class='red'>Most are traps.</span>",
+    hero: "This radar scans newborn and trending Solana pools using CoinGecko onchain data, then translates it into one danger score with plain-language reasons. Not a buy signal — a tool for saying \u201Cnot this one\u201D with confidence.",
+    scanned: "Pools scanned", dangerZone: "In danger zone", medLiq: "Median liquidity", avgNew: "Avg score, newborn pools",
+    tabs: { all: "All", new: "Newborn", trending: "Trending", danger: "Most dangerous", safer: "Relatively safer" },
+    searchPh: "Paste a token mint address, or type a token name…",
+    search: "Check token", refresh: "Refresh",
+    loading: "Scanning Solana pools…",
+    sample: "SAMPLE MODE — the CoinGecko API is rate-limited right now, so this is clearly-labelled sample data, not live data. Try Refresh in a moment.",
+    score: "Danger score", liq: "Liquidity", fdv: "FDV", vol: "Volume 24h", age: "Pool age", ch1: "Price 1h", ch24: "Price 24h", tx: "Tx 24h (buy/sell)",
+    danger: "DANGER", warn: "CAUTION", ok: "LOWER RISK",
+    fresh: "NEW", trend: "TRENDING",
+    insight: function (pctNew, pctTrend, med) {
+      return "Radar finding: <b>" + pctNew + "% of newborn pools</b> land straight in the danger zone, vs " + pctTrend + "% of trending pools. Median liquidity is just <b>" + med + "</b> — one big sell can drain the pool. Trending isn't automatically safe, but newborn is almost always worse.";
+    },
+    meta: function (n, when) { return n + " pools • CoinGecko (GeckoTerminal) data • updated " + when + " • click a card for its on-chain check"; },
+    noResult: "Not found. Double-check the mint address, or try another token name.",
+    walletH: "Check your Solana wallet",
+    walletP: "Connect Phantom to see your SOL balance straight from Solana RPC. Read-only — this radar never asks you to sign a transaction.",
+    walletBtn: "Connect Phantom",
+    noWallet: "Phantom wasn't detected in this browser. Open this page in Phantom's browser, or paste a wallet address in the search box and hit Check token.",
+    how: [
+      ["1. CoinGecko data does the work", "New + trending Solana pools come live from CoinGecko's onchain API (GeckoTerminal): liquidity, FDV, volume, buy/sell transactions, price change. SOL price from CoinGecko."],
+      ["2. A danger score, not a prophecy", "Thin liquidity, minutes-old age, FDV far above liquidity, sell pressure, extreme pumps — each sign adds to the score and is written out as a reason. A high score is a reason to walk away, not a guarantee of a rug."],
+      ["3. On-chain Solana verification", "Click a token to check Solana RPC directly: whether mint & freeze authority are still active or revoked, supply, and the token program. On-chain facts, not opinions."],
+      ["4. Share the verdict", "One click copies a summary or downloads an image card for your group chat — so your friends don't become the next exit liquidity."]
+    ],
+    footer: "Market & onchain data: <a href='https://www.coingecko.com' target='_blank'>CoinGecko</a> / <a href='https://www.geckoterminal.com' target='_blank'>GeckoTerminal</a> (keyless public API, cached 4 minutes). Mint & wallet verification: public Solana RPC. Educational tool, not financial advice. The danger score is a transparent heuristic — always DYOR.",
+    rLiq: function (v) { return "Liquidity is only " + v + " — even a small sell can crash the price."; },
+    rAge: function (v) { return "The pool is only " + v + " old — it has proven nothing yet."; },
+    rRatio: function (v) { return "FDV is " + v + "x its liquidity — paper valuation, thin real money."; },
+    rPump: function (v) { return "Price already up " + v + " in 1 hour — you may be the exit liquidity."; },
+    rDump: function (v) { return "Price down " + v + " in 1 hour — early holders are dumping."; },
+    rSell: function (v) { return v + "% of last hour's transactions are sells — sell pressure dominates."; },
+    rChurn: function (v) { return "24h volume is " + v + "x liquidity — churn/wash pattern, not healthy demand."; },
+    rQuiet: "Very few transactions in 24h — exiting later may be hard.",
+    rOk: "No major danger signs in current pool data. Still not a guarantee of safety.",
+    detail: "Detail & on-chain check", chart: "Last 24h price (CoinGecko OHLCV)", onchain: "On-chain facts (Solana RPC)",
+    mintAuth: "Mint authority", freezeAuth: "Freeze authority", supply: "Supply", program: "Token program", mintAddr: "Mint address", poolAddr: "Pool address",
+    revoked: "Revoked ✓", active: "STILL ACTIVE ⚠",
+    mintBad: "Mint authority is still active — the creator can print new tokens anytime and dilute you.",
+    mintGood: "Mint authority is revoked — supply can't be quietly inflated.",
+    freezeBad: "Freeze authority is still active — holders' wallets can be frozen unilaterally.",
+    freezeGood: "Freeze authority is revoked — the creator can't freeze your tokens.",
+    checking: "Checking Solana RPC…", rpcFail: "Solana RPC isn't answering right now. Click again in a moment.",
+    copyBtn: "Copy verdict", cardBtn: "Download image card", gtBtn: "View on GeckoTerminal",
+    copied: "Verdict copied — paste it in your group chat.",
+    share: function (sym, score, verdict, reasons) {
+      return "📡 SOLANA RADAR: " + sym + " — Danger score " + score + "/100 (" + verdict + ")\n" + reasons.map(function (r) { return "• " + r; }).join("\n") + "\nData: CoinGecko/GeckoTerminal. Not financial advice.";
+    },
+    mins: "min", hours: "h", days: "d"
+  }
+};
+function t() { return T[lang]; }
+function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function num(v) { var n = parseFloat(v); return isNaN(n) ? 0 : n; }
+function money(v) {
+  v = num(v);
+  if (v >= 1e9) return "$" + (v / 1e9).toFixed(2) + "B";
+  if (v >= 1e6) return "$" + (v / 1e6).toFixed(2) + "M";
+  if (v >= 1e3) return "$" + (v / 1e3).toFixed(1) + "K";
+  return "$" + v.toFixed(0);
+}
+function pct(v) { v = num(v); return (v > 0 ? "+" : "") + v.toFixed(1) + "%"; }
+function ageStr(iso) {
+  var ms = Date.now() - new Date(iso).getTime();
+  if (isNaN(ms) || ms < 0) return "—";
+  var m = Math.floor(ms / 60000);
+  if (m < 60) return m + " " + t().mins;
+  var h = Math.floor(m / 60);
+  if (h < 48) return h + " " + t().hours;
+  return Math.floor(h / 24) + " " + t().days;
+}
+function ageHours(iso) { var ms = Date.now() - new Date(iso).getTime(); return isNaN(ms) ? 9999 : ms / 3600000; }
+
+function scorePool(p) {
+  var a = p.attributes || {};
+  var liq = num(a.reserve_in_usd), fdv = num(a.fdv_usd), vol = num((a.volume_usd || {}).h24);
+  var ch1 = num((a.price_change_percentage || {}).h1);
+  var tx1 = (a.transactions || {}).h1 || {}, tx24 = (a.transactions || {}).h24 || {};
+  var ah = ageHours(a.pool_created_at);
+  var s = 0, r = [];
+  if (liq < 5000) { s += 30; r.push(t().rLiq(money(liq))); }
+  else if (liq < 20000) { s += 22; r.push(t().rLiq(money(liq))); }
+  else if (liq < 50000) { s += 14; r.push(t().rLiq(money(liq))); }
+  else if (liq < 150000) { s += 7; }
+  if (ah < 0.25) { s += 20; r.push(t().rAge(ageStr(a.pool_created_at))); }
+  else if (ah < 1) { s += 16; r.push(t().rAge(ageStr(a.pool_created_at))); }
+  else if (ah < 6) { s += 10; r.push(t().rAge(ageStr(a.pool_created_at))); }
+  else if (ah < 24) { s += 5; }
+  if (liq > 0 && fdv / liq > 100) { s += 20; r.push(t().rRatio(Math.round(fdv / liq))); }
+  else if (liq > 0 && fdv / liq > 30) { s += 14; r.push(t().rRatio(Math.round(fdv / liq))); }
+  else if (liq > 0 && fdv / liq > 10) { s += 8; r.push(t().rRatio(Math.round(fdv / liq))); }
+  if (ch1 > 100) { s += 12; r.push(t().rPump(pct(ch1))); }
+  else if (ch1 > 50) { s += 8; r.push(t().rPump(pct(ch1))); }
+  else if (ch1 < -50) { s += 10; r.push(t().rDump(pct(ch1))); }
+  var tot1 = (tx1.buys || 0) + (tx1.sells || 0);
+  if (tot1 >= 20 && tx1.sells / tot1 > 0.65) { s += 10; r.push(t().rSell(Math.round(tx1.sells / tot1 * 100))); }
+  else if (tot1 >= 20 && tx1.sells / tot1 > 0.55) { s += 5; r.push(t().rSell(Math.round(tx1.sells / tot1 * 100))); }
+  if (liq > 0 && vol / liq > 20) { s += 8; r.push(t().rChurn(Math.round(vol / liq))); }
+  if (((tx24.buys || 0) + (tx24.sells || 0)) < 50 && ah > 1) { s += 6; r.push(t().rQuiet); }
+  if (s > 100) s = 100;
+  if (!r.length) r.push(t().rOk);
+  p._score = s; p._reasons = r;
+  p._verdict = s >= 70 ? "danger" : (s >= 45 ? "warn" : "ok");
+  return p;
+}
+function verdictLabel(v) { return v === "danger" ? t().danger : (v === "warn" ? t().warn : t().ok); }
+function scoreColor(s) { return s >= 70 ? "#ff5a5a" : (s >= 45 ? "#ffc24d" : "#14f195"); }
+
+function fetchJSON(url) {
+  return fetch(url, { headers: { "Accept": "application/json" } }).then(function (res) {
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return res.json();
+  });
+}
+function normalize(json, source) {
+  var inc = {};
+  (json.included || []).forEach(function (i) { inc[i.id] = i; });
+  return (json.data || []).map(function (p) {
+    var rel = p.relationships || {};
+    var baseId = rel.base_token && rel.base_token.data ? rel.base_token.data.id : "";
+    var tok = inc[baseId];
+    p._source = source;
+    p._mint = baseId.replace(/^solana_/, "");
+    p._dex = rel.dex && rel.dex.data ? rel.dex.data.id : "dex";
+    if (tok && tok.attributes) {
+      p._symbol = tok.attributes.symbol || "?";
+      p._name = tok.attributes.name || p._symbol;
+      p._img = tok.attributes.image_url || "";
+    } else {
+      p._symbol = String((p.attributes || {}).name || "?").split("/")[0].trim();
+      p._name = p._symbol; p._img = "";
+    }
+    return scorePool(p);
+  });
+}
+function samplePools() {
+  function mk(sym, src, liq, fdv, vol, ch1, ch24, ageMin, buys, sells) {
+    var a = {
+      name: sym + " / SOL", address: "SAMPLE" + sym, reserve_in_usd: String(liq), fdv_usd: String(fdv),
+      pool_created_at: new Date(Date.now() - ageMin * 60000).toISOString(),
+      price_change_percentage: { h1: String(ch1), h24: String(ch24) },
+      volume_usd: { h24: String(vol) },
+      transactions: { h1: { buys: Math.round(buys / 10), sells: Math.round(sells / 10) }, h24: { buys: buys, sells: sells } }
+    };
+    var p = { attributes: a, _source: src, _mint: "SAMPLE", _dex: "sampledex", _symbol: sym, _name: sym + " (sample)", _img: "" };
+    return scorePool(p);
+  }
+  return [
+    mk("SAMPLE-RUG", "new", 1800, 420000, 90000, 240, 240, 9, 300, 40),
+    mk("SAMPLE-NEW", "new", 9500, 180000, 60000, 65, 65, 42, 500, 380),
+    mk("SAMPLE-MID", "trending", 64000, 900000, 700000, -12, 88, 3000, 4000, 3600),
+    mk("SAMPLE-OLD", "trending", 850000, 42000000, 5200000, 2.1, 9.4, 90000, 9000, 8200)
+  ];
+}
+function loadData(force) {
+  document.getElementById("list").innerHTML = "<div class='loading'>" + t().loading + "</div>";
+  var cache = null;
+  try { cache = JSON.parse(localStorage.getItem("radar-cache") || "null"); } catch (e) { }
+  if (!force && cache && Date.now() - cache.at < 4 * 60000 && cache.pools && cache.pools.length) {
+    pools = cache.pools; dataTime = new Date(cache.at); sampleMode = false;
+    pools.forEach(scorePool); renderAll(); return;
+  }
+  var inc = "?include=base_token,dex";
+  Promise.all([
+    fetchJSON(GT + "/networks/solana/new_pools" + inc),
+    fetchJSON(GT + "/networks/solana/trending_pools" + inc)
+  ]).then(function (res) {
+    var seen = {}, all = [];
+    normalize(res[0], "new").concat(normalize(res[1], "trending")).forEach(function (p) {
+      var k = p.attributes.address;
+      if (!seen[k]) { seen[k] = 1; all.push(p); }
+    });
+    pools = all; dataTime = new Date(); sampleMode = false;
+    try { localStorage.setItem("radar-cache", JSON.stringify({ at: Date.now(), pools: pools })); } catch (e) { }
+    renderAll();
+  }).catch(function () {
+    if (cache && cache.pools && cache.pools.length) {
+      pools = cache.pools; dataTime = new Date(cache.at); sampleMode = false;
+      pools.forEach(scorePool);
+    } else {
+      pools = samplePools(); dataTime = new Date(); sampleMode = true;
+    }
+    renderAll();
+  });
+  fetchJSON(CG + "/simple/price?ids=solana&vs_currencies=usd&include_24hr_change=true").then(function (j) {
+    if (j && j.solana) {
+      var ch = num(j.solana.usd_24h_change);
+      document.getElementById("solpill").innerHTML = "SOL <b>$" + num(j.solana.usd).toFixed(2) + "</b> <span class='" + (ch >= 0 ? "up" : "down") + "'>" + pct(ch) + "</span>";
+    }
+  }).catch(function () { document.getElementById("solpill").textContent = "SOL —"; });
+}
+function median(arr) {
+  if (!arr.length) return 0;
+  var s = arr.slice().sort(function (a, b) { return a - b; });
+  return s[Math.floor(s.length / 2)];
+}
+function renderAll() {
+  document.getElementById("tagline").textContent = t().tagline;
+  document.getElementById("h1").innerHTML = t().h1;
+  document.getElementById("hero-p").textContent = t().hero;
+  document.getElementById("q").placeholder = t().searchPh;
+  document.getElementById("search-btn").textContent = t().search;
+  document.getElementById("refresh-btn").textContent = "↻ " + t().refresh;
+  document.getElementById("wallet-h").textContent = t().walletH;
+  document.getElementById("wallet-p").textContent = t().walletP;
+  document.getElementById("wallet-btn").textContent = t().walletBtn;
+  document.getElementById("footer").innerHTML = t().footer;
+  document.getElementById("btn-id").className = "langbtn" + (lang === "id" ? " on" : "");
+  document.getElementById("btn-en").className = "langbtn" + (lang === "en" ? " on" : "");
+  var banner = document.getElementById("sample-banner");
+  banner.style.display = sampleMode ? "block" : "none";
+  banner.textContent = t().sample;
+
+  var danger = pools.filter(function (p) { return p._score >= 70; });
+  var news = pools.filter(function (p) { return p._source === "new"; });
+  var trends = pools.filter(function (p) { return p._source === "trending"; });
+  var medLiq = median(pools.map(function (p) { return num(p.attributes.reserve_in_usd); }));
+  var avgNew = news.length ? Math.round(news.reduce(function (a, p) { return a + p._score; }, 0) / news.length) : 0;
+  document.getElementById("stats").innerHTML =
+    stat(pools.length, t().scanned, "") +
+    stat(danger.length + " (" + (pools.length ? Math.round(danger.length / pools.length * 100) : 0) + "%)", t().dangerZone, "danger") +
+    stat(money(medLiq), t().medLiq, "warn") +
+    stat(avgNew + "/100", t().avgNew, avgNew >= 70 ? "danger" : "warn");
+  var pctD = function (arr) { return arr.length ? Math.round(arr.filter(function (p) { return p._score >= 70; }).length / arr.length * 100) : 0; };
+  var ins = document.getElementById("insight");
+  if (news.length && trends.length) { ins.style.display = "block"; ins.innerHTML = t().insight(pctD(news), pctD(trends), money(medLiq)); }
+  else ins.style.display = "none";
+
+  var tabsHtml = "";
+  ["all", "new", "trending", "danger", "safer"].forEach(function (k) {
+    tabsHtml += "<button class='tab" + (filter === k ? " on" : "") + "' onclick=\"setFilter('" + k + "')\">" + t().tabs[k] + "</button>";
+  });
+  document.getElementById("tabs").innerHTML = tabsHtml;
+  document.getElementById("meta").textContent = t().meta(pools.length, dataTime ? dataTime.toLocaleTimeString() : "—");
+  document.getElementById("how").innerHTML = t().how.map(function (h) {
+    return "<div class='box'><h3>" + esc(h[0]) + "</h3><p>" + esc(h[1]) + "</p></div>";
+  }).join("");
+  renderList();
+}
+function stat(n, l, cls) { return "<div class='stat " + cls + "'><div class='num'>" + n + "</div><div class='lbl'>" + l + "</div></div>"; }
+function setFilter(k) { filter = k; renderAll(); }
+function setLang(l) { lang = l; pools.forEach(scorePool); renderAll(); if (selected) openDetail(selected, true); }
+
+function visiblePools() {
+  var arr = pools.slice();
+  if (filter === "new") arr = arr.filter(function (p) { return p._source === "new"; });
+  if (filter === "trending") arr = arr.filter(function (p) { return p._source === "trending"; });
+  if (filter === "danger") arr = arr.filter(function (p) { return p._score >= 70; });
+  if (filter === "safer") arr = arr.filter(function (p) { return p._score < 45; });
+  arr.sort(function (a, b) { return b._score - a._score; });
+  return arr;
+}
+function renderList() {
+  var arr = visiblePools();
+  if (!arr.length) { document.getElementById("list").innerHTML = "<div class='loading'>" + t().noResult + "</div>"; return; }
+  document.getElementById("list").innerHTML = "<div class='grid'>" + arr.map(cardHtml).join("") + "</div>";
+}
+function cardHtml(p) {
+  var a = p.attributes;
+  var ch1 = num((a.price_change_percentage || {}).h1), ch24 = num((a.price_change_percentage || {}).h24);
+  var tx24 = (a.transactions || {}).h24 || {};
+  var img = p._img ? "<img src='" + esc(p._img) + "' alt='' onerror=\"this.style.display='none'\">" : "";
+  return "<div class='card" + (selected === p ? " sel" : "") + "' onclick=\"openDetailByAddr('" + esc(a.address) + "')\">" +
+    "<div class='head'>" + img + "<div><div class='sym'>" + esc(p._symbol) + "</div>" +
+    "<div class='sub'>" + esc(p._name) + " • " + esc(p._dex) + " • " + (p._source === "new" ? t().fresh : t().trend) + "</div></div>" +
+    "<span class='badge " + p._verdict + "'>" + verdictLabel(p._verdict) + "</span></div>" +
+    "<div class='scorebar'><i style='width:" + p._score + "%;background:" + scoreColor(p._score) + "'></i></div>" +
+    "<div class='scoreline'><span>" + t().score + "</span><b>" + p._score + "/100</b></div>" +
+    "<div class='nums'>" +
+    cell(money(a.reserve_in_usd), t().liq) + cell(money(a.fdv_usd), t().fdv) + cell(money((a.volume_usd || {}).h24), t().vol) +
+    cell(ageStr(a.pool_created_at), t().age) +
+    cell("<span class='" + (ch1 >= 0 ? "up" : "down") + "'>" + pct(ch1) + "</span>", t().ch1) +
+    cell("<span class='" + (ch24 >= 0 ? "up" : "down") + "'>" + pct(ch24) + "</span>", t().ch24) +
+    "</div>" +
+    "<ul class='reasons'>" + p._reasons.slice(0, 3).map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ul>" +
+    "</div>";
+}
+function cell(v, k) { return "<div><div class='v'>" + v + "</div><div class='k'>" + k + "</div></div>"; }
+function openDetailByAddr(addr) {
+  for (var i = 0; i < pools.length; i++) if (pools[i].attributes.address === addr) { openDetail(pools[i]); return; }
+}
+
+function rpc(method, params) {
+  var i = 0;
+  function attempt() {
+    return fetch(RPCS[i], {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: method, params: params })
+    }).then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    }).then(function (j) {
+      if (j.error) throw new Error(j.error.message || "rpc error");
+      return j.result;
+    }).catch(function (e) {
+      i++;
+      if (i < RPCS.length) return attempt();
+      throw e;
+    });
+  }
+  return attempt();
+}
+function openDetail(p, keepScroll) {
+  selected = p;
+  renderList();
+  var a = p.attributes;
+  var d = document.getElementById("detail");
+  d.style.display = "block";
+  d.innerHTML =
+    "<h2>" + esc(p._symbol) + " <span class='badge " + p._verdict + "'>" + verdictLabel(p._verdict) + " • " + p._score + "/100</span></h2>" +
+    "<p style='color:#aebdd2;margin:6px 0 4px'>" + esc(p._name) + " • " + esc(p._dex) + " • " + t().age + ": " + ageStr(a.pool_created_at) + "</p>" +
+    "<ul class='reasons'>" + p._reasons.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ul>" +
+    "<div class='cols'>" +
+    "<div class='col'><h3>" + t().chart + "</h3><canvas class='chart' id='chart' width='640' height='340'></canvas>" +
+    "<div class='kv'><span>" + t().liq + "</span><b>" + money(a.reserve_in_usd) + "</b></div>" +
+    "<div class='kv'><span>" + t().fdv + "</span><b>" + money(a.fdv_usd) + "</b></div>" +
+    "<div class='kv'><span>" + t().vol + "</span><b>" + money((a.volume_usd || {}).h24) + "</b></div>" +
+    "<div class='kv'><span>" + t().tx + "</span><b>" + (((a.transactions || {}).h24 || {}).buys || 0) + " / " + (((a.transactions || {}).h24 || {}).sells || 0) + "</b></div></div>" +
+    "<div class='col'><h3>" + t().onchain + "</h3><div id='onchain'><div class='flag mid'>" + t().checking + "</div></div>" +
+    "<div class='kv'><span>" + t().mintAddr + "</span><b>" + esc(p._mint) + "</b></div>" +
+    "<div class='kv'><span>" + t().poolAddr + "</span><b>" + esc(a.address) + "</b></div></div>" +
+    "</div>" +
+    "<button class='btn' onclick='copyVerdict()'>" + t().copyBtn + "</button>" +
+    "<button class='btn alt' onclick='downloadCard()'>" + t().cardBtn + "</button>" +
+    "<a href='https://www.geckoterminal.com/solana/pools/" + esc(a.address) + "' target='_blank'><button class='btn alt'>" + t().gtBtn + "</button></a>" +
+    "<p id='copy-out' style='color:#7ee2a8;margin-top:8px'></p>";
+  if (!keepScroll) d.scrollIntoView({ behavior: "smooth", block: "start" });
+  drawChart(p);
+  checkOnchain(p);
+}
+function drawChart(p) {
+  var cv = document.getElementById("chart");
+  if (!cv) return;
+  var ctx = cv.getContext("2d");
+  ctx.fillStyle = "#0a1322"; ctx.fillRect(0, 0, cv.width, cv.height);
+  if (sampleMode || p._mint === "SAMPLE") {
+    ctx.fillStyle = "#93a5bd"; ctx.font = "28px Verdana";
+    ctx.fillText(lang === "id" ? "Mode contoh — tanpa chart live" : "Sample mode — no live chart", 30, 170);
+    return;
+  }
+  fetchJSON(GT + "/networks/solana/pools/" + p.attributes.address + "/ohlcv/hour?aggregate=1&limit=24")
+    .then(function (j) {
+      var list = (j.data && j.data.attributes && j.data.attributes.ohlcv_list) || [];
+      if (!list.length) throw new Error("empty");
+      var closes = list.map(function (c) { return c[4]; }).reverse();
+      var min = Math.min.apply(null, closes), max = Math.max.apply(null, closes);
+      if (max === min) max = min * 1.01 + 1e-12;
+      var W = cv.width, H = cv.height, pad = 24;
+      ctx.strokeStyle = "#1d2f4d"; ctx.lineWidth = 1;
+      for (var g = 1; g < 4; g++) { ctx.beginPath(); ctx.moveTo(pad, H * g / 4); ctx.lineTo(W - pad, H * g / 4); ctx.stroke(); }
+      var up = closes[closes.length - 1] >= closes[0];
+      ctx.strokeStyle = up ? "#14f195" : "#ff5a5a"; ctx.lineWidth = 4; ctx.beginPath();
+      closes.forEach(function (c, i) {
+        var x = pad + (W - pad * 2) * i / (closes.length - 1);
+        var y = H - pad - (H - pad * 2) * (c - min) / (max - min);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.fillStyle = "#93a5bd"; ctx.font = "22px Verdana";
+      ctx.fillText("$" + closes[closes.length - 1].toPrecision(4), pad, 34);
+    })
+    .catch(function () {
+      ctx.fillStyle = "#93a5bd"; ctx.font = "26px Verdana";
+      ctx.fillText(lang === "id" ? "Chart lagi kena rate-limit" : "Chart rate-limited right now", 30, 170);
+    });
+}
+function checkOnchain(p) {
+  var box = document.getElementById("onchain");
+  if (!box) return;
+  if (sampleMode || p._mint === "SAMPLE" || !p._mint) {
+    box.innerHTML = "<div class='flag mid'>" + (lang === "id" ? "Mode contoh — cek on-chain aktif di data live." : "Sample mode — on-chain check runs on live data.") + "</div>";
+    return;
+  }
+  rpc("getAccountInfo", [p._mint, { encoding: "jsonParsed" }]).then(function (res) {
+    if (!res || !res.value) throw new Error("not found");
+    var info = res.value.data && res.value.data.parsed ? res.value.data.parsed.info : {};
+    var owner = res.value.owner || "";
+    var prog = owner === "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb" ? "Token-2022" :
+      owner === "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" ? "SPL Token" : owner;
+    var mintAuth = info.mintAuthority, freezeAuth = info.freezeAuthority;
+    var supply = info.supply != null && info.decimals != null
+      ? (Number(info.supply) / Math.pow(10, info.decimals)).toLocaleString("en-US", { maximumFractionDigits: 0 }) : "—";
+    box.innerHTML =
+      "<div class='flag " + (mintAuth ? "bad" : "good") + "'>" + (mintAuth ? t().mintBad : t().mintGood) + "</div>" +
+      "<div class='flag " + (freezeAuth ? "bad" : "good") + "'>" + (freezeAuth ? t().freezeBad : t().freezeGood) + "</div>" +
+      "<div class='kv'><span>" + t().mintAuth + "</span><b>" + (mintAuth ? t().active : t().revoked) + "</b></div>" +
+      "<div class='kv'><span>" + t().freezeAuth + "</span><b>" + (freezeAuth ? t().active : t().revoked) + "</b></div>" +
+      "<div class='kv'><span>" + t().supply + "</span><b>" + supply + "</b></div>" +
+      "<div class='kv'><span>" + t().program + "</span><b>" + esc(prog) + "</b></div>";
+  }).catch(function () {
+    box.innerHTML = "<div class='flag mid'>" + t().rpcFail + "</div>";
+  });
+}
+function copyVerdict() {
+  if (!selected) return;
+  var txt = t().share(selected._symbol, selected._score, verdictLabel(selected._verdict), selected._reasons);
+  function done() { document.getElementById("copy-out").textContent = t().copied; }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, done);
+  else {
+    var ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta);
+    ta.select(); try { document.execCommand("copy"); } catch (e) { }
+    document.body.removeChild(ta); done();
+  }
+}
+function downloadCard() {
+  if (!selected) return;
+  var p = selected, cv = document.createElement("canvas");
+  cv.width = 1080; cv.height = 1350;
+  var ctx = cv.getContext("2d");
+  ctx.fillStyle = "#070b14"; ctx.fillRect(0, 0, 1080, 1350);
+  ctx.fillStyle = "#14f195"; ctx.fillRect(0, 0, 1080, 14);
+  ctx.fillStyle = "#e8eef7"; ctx.font = "bold 44px Verdana";
+  ctx.fillText("RADAR●SOLANA", 70, 110);
+  ctx.fillStyle = "#93a5bd"; ctx.font = "30px Verdana";
+  ctx.fillText(t().tagline, 70, 160);
+  ctx.fillStyle = "#e8eef7"; ctx.font = "bold 92px Verdana";
+  ctx.fillText(String(p._symbol).slice(0, 14), 70, 300);
+  ctx.fillStyle = scoreColor(p._score); ctx.font = "bold 200px Verdana";
+  ctx.fillText(p._score + "", 70, 540);
+  ctx.font = "bold 52px Verdana";
+  ctx.fillText("/100 — " + verdictLabel(p._verdict), 70, 630);
+  ctx.fillStyle = "#12203a"; ctx.fillRect(70, 680, 940, 34);
+  ctx.fillStyle = scoreColor(p._score); ctx.fillRect(70, 680, 940 * p._score / 100, 34);
+  ctx.fillStyle = "#c6d3e6"; ctx.font = "34px Verdana";
+  var y = 800;
+  p._reasons.slice(0, 4).forEach(function (r) {
+    wrapText(ctx, "• " + r, 70, y, 940, 46, 2); y += 118;
+  });
+  ctx.fillStyle = "#7d90ab"; ctx.font = "28px Verdana";
+  ctx.fillText(lang === "id" ? "Data: CoinGecko / GeckoTerminal • Bukan nasihat keuangan" : "Data: CoinGecko / GeckoTerminal • Not financial advice", 70, 1280);
+  var a = document.createElement("a");
+  a.download = "radar-" + p._symbol + ".png";
+  a.href = cv.toDataURL("image/png");
+  a.click();
+}
+function wrapText(ctx, text, x, y, maxW, lh, maxLines) {
+  var words = text.split(" "), line = "", lines = 0;
+  for (var i = 0; i < words.length; i++) {
+    var test = line ? line + " " + words[i] : words[i];
+    if (ctx.measureText(test).width > maxW && line) {
+      ctx.fillText(line, x, y); y += lh; lines++;
+      if (lines >= maxLines) return;
+      line = words[i];
+    } else line = test;
+  }
+  if (line && lines < maxLines) ctx.fillText(line, x, y);
+}
+function doSearch() {
+  var q = document.getElementById("q").value.trim();
+  if (!q) return;
+  document.getElementById("list").innerHTML = "<div class='loading'>" + t().loading + "</div>";
+  var isAddr = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(q);
+  var url = isAddr
+    ? GT + "/networks/solana/tokens/" + q + "/pools?include=base_token,dex"
+    : GT + "/search/pools?query=" + encodeURIComponent(q) + "&network=solana&include=base_token,dex";
+  fetchJSON(url).then(function (j) {
+    var found = normalize(j, "trending");
+    if (!found.length) {
+      if (isAddr) return checkWalletAddress(q);
+      document.getElementById("list").innerHTML = "<div class='loading'>" + t().noResult + "</div>";
+      return;
+    }
+    found.sort(function (a, b) { return num(b.attributes.reserve_in_usd) - num(a.attributes.reserve_in_usd); });
+    pools = found.concat(pools.filter(function (p) {
+      return !found.some(function (f) { return f.attributes.address === p.attributes.address; });
+    }));
+    filter = "all"; renderAll(); openDetail(found[0]);
+  }).catch(function () {
+    if (isAddr) { checkWalletAddress(q); return; }
+    document.getElementById("list").innerHTML = "<div class='loading'>" + t().noResult + "</div>";
+  });
+}
+function checkWalletAddress(addr) {
+  rpc("getBalance", [addr]).then(function (res) {
+    var sol = (res && res.value != null ? res.value : 0) / 1e9;
+    document.getElementById("wallet-out").textContent = addr.slice(0, 6) + "…" + addr.slice(-4) + " — " + sol.toFixed(4) + " SOL";
+    document.getElementById("list").innerHTML = "<div class='loading'>" + t().noResult + "</div>";
+  }).catch(function () {
+    document.getElementById("list").innerHTML = "<div class='loading'>" + t().noResult + "</div>";
+  });
+}
+function connectWallet() {
+  var provider = (window.phantom && window.phantom.solana) || (window.solana && window.solana.isPhantom ? window.solana : null);
+  var out = document.getElementById("wallet-out");
+  if (!provider) { out.textContent = t().noWallet; return; }
+  provider.connect().then(function (res) {
+    var addr = res.publicKey.toString();
+    out.textContent = addr.slice(0, 6) + "…" + addr.slice(-4) + " …";
+    return rpc("getBalance", [addr]).then(function (bal) {
+      out.textContent = addr.slice(0, 6) + "…" + addr.slice(-4) + " — " + ((bal.value || 0) / 1e9).toFixed(4) + " SOL";
+    });
+  }).catch(function () { out.textContent = t().noWallet; });
+}
+document.getElementById("q").addEventListener("keydown", function (e) { if (e.key === "Enter") doSearch(); });
+loadData(false);
+</script>
+</body>
+</html>
