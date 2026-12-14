@@ -28,6 +28,10 @@ the meaning:
   rule written out as a human sentence with the actual number.
 - **On-chain verification** per token via Solana RPC: mint authority and
   freeze authority (active vs revoked), supply, token program.
+- **Holder concentration** from CoinGecko token info: GT Score, holder
+  count, top-10 wallet share, honeypot flag.
+- **Liquidity-by-age cohort bars** computed live from the scanned pools.
+- English by default (for judges), one-tap Indonesian toggle.
 - **Shareable verdicts**: copy a text summary or download a 1080×1350 image
   card for a group chat.
 - **Wallet check**: connect Phantom (read-only) or paste an address to see
@@ -45,6 +49,7 @@ from it:
 | Pools for a mint address | `GET /networks/solana/tokens/{mint}/pools` |
 | Token name search | `GET /search/pools?query=…&network=solana` |
 | 24h price chart (OHLCV) | `GET /networks/solana/pools/{pool}/ohlcv/hour?aggregate=1&limit=24` |
+| Token info (GT Score, holders, top-10, honeypot) | `GET /networks/solana/tokens/{mint}/info` |
 | SOL price + 24h change | `GET https://api.coingecko.com/api/v3/simple/price?ids=solana&vs_currencies=usd&include_24hr_change=true` |
 
 GeckoTerminal is CoinGecko's onchain DEX API; both base URLs above are the

@@ -97,8 +97,8 @@ footer{margin-top:44px;color:#7d90ab;font-size:13px;border-top:1px solid #1d2f4d
   <div class="logo">RADAR<span class="dot">●</span>SOLANA<small id="tagline">Jangan jadi exit liquidity</small></div>
   <div class="spacer"></div>
   <span class="pill" id="solpill">SOL …</span>
-  <button class="langbtn on" id="btn-id" onclick="setLang('id')">ID</button>
-  <button class="langbtn" id="btn-en" onclick="setLang('en')">EN</button>
+  <button class="langbtn" id="btn-id" onclick="setLang('id')">ID</button>
+  <button class="langbtn on" id="btn-en" onclick="setLang('en')">EN</button>
 </div></div>
 
 <div class="wrap">
@@ -111,6 +111,7 @@ footer{margin-top:44px;color:#7d90ab;font-size:13px;border-top:1px solid #1d2f4d
   <div class="stats" id="stats"></div>
   <div class="insight" id="insight" style="display:none"></div>
 
+  <div class="insight" id="cohort" style="display:none;border-left-color:#9945ff"></div>
   <div class="controls" id="tabs"></div>
   <div class="controls">
     <div class="searchbox">
@@ -141,7 +142,7 @@ footer{margin-top:44px;color:#7d90ab;font-size:13px;border-top:1px solid #1d2f4d
 var GT = "https://api.geckoterminal.com/api/v2";
 var CG = "https://api.coingecko.com/api/v3";
 var RPCS = ["https://api.mainnet-beta.solana.com", "https://solana-rpc.publicnode.com"];
-var lang = "id";
+var lang = "en";
 var pools = [];
 var filter = "all";
 var selected = null;
@@ -200,7 +201,13 @@ var T = {
     share: function (sym, score, verdict, reasons) {
       return "📡 RADAR SOLANA: " + sym + " — Skor bahaya " + score + "/100 (" + verdict + ")\n" + reasons.map(function (r) { return "• " + r; }).join("\n") + "\nData: CoinGecko/GeckoTerminal. Bukan nasihat keuangan.";
     },
-    mins: "mnt", hours: "jam", days: "hari"
+    mins: "mnt", hours: "jam", days: "hari",
+    cohortH: "Likuiditas menurut umur pool (live)",
+    cohort: function (rows) { return rows; },
+    gtScore: "GT Score (CoinGecko)", holders: "Pemegang token", top10: "Top 10 wallet pegang",
+    concBad: function (v) { return "Top 10 wallet memegang " + v + "% supply — mereka bisa membuang harga kapan saja."; },
+    concOk: function (v) { return "Top 10 wallet memegang " + v + "% supply — distribusi relatif menyebar."; },
+    honeypot: "CoinGecko menandai token ini sebagai honeypot — beli bisa, jual mungkin nggak bisa."
   },
   en: {
     tagline: "Don't be the exit liquidity",
@@ -253,7 +260,13 @@ var T = {
     share: function (sym, score, verdict, reasons) {
       return "📡 SOLANA RADAR: " + sym + " — Danger score " + score + "/100 (" + verdict + ")\n" + reasons.map(function (r) { return "• " + r; }).join("\n") + "\nData: CoinGecko/GeckoTerminal. Not financial advice.";
     },
-    mins: "min", hours: "h", days: "d"
+    mins: "min", hours: "h", days: "d",
+    cohortH: "Liquidity by pool age (live)",
+    cohort: function (rows) { return rows; },
+    gtScore: "GT Score (CoinGecko)", holders: "Token holders", top10: "Top 10 wallets hold",
+    concBad: function (v) { return "Top 10 wallets hold " + v + "% of supply — they can dump the price anytime."; },
+    concOk: function (v) { return "Top 10 wallets hold " + v + "% of supply — distribution is relatively spread out."; },
+    honeypot: "CoinGecko flags this token as a honeypot — you may be able to buy but not sell."
   }
 };
 function t() { return T[lang]; }
@@ -435,6 +448,22 @@ function renderAll() {
   if (news.length && trends.length) { ins.style.display = "block"; ins.innerHTML = t().insight(pctD(news), pctD(trends), money(medLiq)); }
   else ins.style.display = "none";
 
+  var coh = document.getElementById("cohort");
+  var buckets = [[0,1,"<1h"],[1,6,"1-6h"],[6,24,"6-24h"],[24,168,"1-7d"],[168,1e9,">7d"]];
+  var rows = buckets.map(function (b) {
+    var arr = pools.filter(function (p) { var h = ageHours(p.attributes.pool_created_at); return h >= b[0] && h < b[1]; });
+    return { label: b[2], n: arr.length, med: median(arr.map(function (p) { return num(p.attributes.reserve_in_usd); })) };
+  }).filter(function (r) { return r.n > 0; });
+  if (rows.length > 1) {
+    var maxMed = Math.max.apply(null, rows.map(function (r) { return r.med; }).concat([1]));
+    coh.style.display = "block";
+    coh.innerHTML = "<b style='color:#c9a7ff'>" + t().cohortH + "</b>" + rows.map(function (r) {
+      return "<div style='display:flex;align-items:center;margin:8px 0;font-size:13px'>" +
+        "<span style='width:52px;color:#93a5bd'>" + r.label + "</span>" +
+        "<span style='flex:1;background:#12203a;border-radius:999px;height:14px;margin:0 10px'><i style='display:block;height:100%;border-radius:999px;background:#9945ff;width:" + Math.max(2, Math.round(r.med / maxMed * 100)) + "%'></i></span>" +
+        "<b>" + money(r.med) + "</b><span style='color:#7d90ab;margin-left:8px'>(" + r.n + ")</span></div>";
+    }).join("");
+  } else coh.style.display = "none";
   var tabsHtml = "";
   ["all", "new", "trending", "danger", "safer"].forEach(function (k) {
     tabsHtml += "<button class='tab" + (filter === k ? " on" : "") + "' onclick=\"setFilter('" + k + "')\">" + t().tabs[k] + "</button>";
@@ -532,6 +561,7 @@ function openDetail(p, keepScroll) {
     "<div class='kv'><span>" + t().vol + "</span><b>" + money((a.volume_usd || {}).h24) + "</b></div>" +
     "<div class='kv'><span>" + t().tx + "</span><b>" + (((a.transactions || {}).h24 || {}).buys || 0) + " / " + (((a.transactions || {}).h24 || {}).sells || 0) + "</b></div></div>" +
     "<div class='col'><h3>" + t().onchain + "</h3><div id='onchain'><div class='flag mid'>" + t().checking + "</div></div>" +
+    "<div id='tokeninfo'></div>" +
     "<div class='kv'><span>" + t().mintAddr + "</span><b>" + esc(p._mint) + "</b></div>" +
     "<div class='kv'><span>" + t().poolAddr + "</span><b>" + esc(a.address) + "</b></div></div>" +
     "</div>" +
@@ -543,6 +573,7 @@ function openDetail(p, keepScroll) {
   if (!keepScroll) d.scrollIntoView({ behavior: "smooth", block: "start" });
   drawChart(p);
   checkOnchain(p);
+  checkTokenInfo(p);
 }
 function drawChart(p) {
   var cv = document.getElementById("chart");
@@ -607,6 +638,22 @@ function checkOnchain(p) {
   }).catch(function () {
     box.innerHTML = "<div class='flag mid'>" + t().rpcFail + "</div>";
   });
+}
+function checkTokenInfo(p) {
+  var box = document.getElementById("tokeninfo");
+  if (!box || sampleMode || p._mint === "SAMPLE" || !p._mint) return;
+  fetchJSON(GT + "/networks/solana/tokens/" + p._mint + "/info").then(function (j) {
+    var a = (j.data || {}).attributes || {};
+    var h = a.holders || {}, dist = h.distribution_percentage || {};
+    var top10 = num(dist.top_10);
+    var html = "";
+    if (a.is_honeypot === "yes") html += "<div class='flag bad'>" + t().honeypot + "</div>";
+    if (top10 > 0) html += "<div class='flag " + (top10 > 50 ? "bad" : top10 > 30 ? "mid" : "good") + "'>" + (top10 > 30 ? t().concBad(top10.toFixed(1)) : t().concOk(top10.toFixed(1))) + "</div>";
+    if (a.gt_score != null) html += "<div class='kv'><span>" + t().gtScore + "</span><b>" + num(a.gt_score).toFixed(0) + "/100</b></div>";
+    if (h.count != null) html += "<div class='kv'><span>" + t().holders + "</span><b>" + Number(h.count).toLocaleString("en-US") + "</b></div>";
+    if (top10 > 0) html += "<div class='kv'><span>" + t().top10 + "</span><b>" + top10.toFixed(1) + "%</b></div>";
+    box.innerHTML = html;
+  }).catch(function () { });
 }
 function copyVerdict() {
   if (!selected) return;
