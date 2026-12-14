@@ -57,7 +57,7 @@ button{font-family:inherit;cursor:pointer}
 .scoreline{display:flex;justify-content:space-between;font-size:12px;color:#93a5bd}
 .scoreline b{color:#e8eef7;font-size:15px}
 .nums{display:flex;flex-wrap:wrap;margin:12px -4px 0}
-.nums div{flex:1 1 30%;margin:4px;background:#0a1322;border-radius:10px;padding:8px 10px}
+.nums div{flex:0 0 calc(33.333% - 8px);margin:4px;background:#0a1322;border-radius:10px;padding:8px 10px}
 .nums .v{font-weight:bold;font-size:15px}
 .nums .k{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#7d90ab}
 .up{color:#14f195}.down{color:#ff5a5a}
@@ -264,6 +264,7 @@ function money(v) {
   if (v >= 1e9) return "$" + (v / 1e9).toFixed(2) + "B";
   if (v >= 1e6) return "$" + (v / 1e6).toFixed(2) + "M";
   if (v >= 1e3) return "$" + (v / 1e3).toFixed(1) + "K";
+  if (v > 0 && v < 1) return "<$1";
   return "$" + v.toFixed(0);
 }
 function pct(v) { v = num(v); return (v > 0 ? "+" : "") + v.toFixed(1) + "%"; }
@@ -293,7 +294,8 @@ function scorePool(p) {
   else if (ah < 1) { s += 16; r.push(t().rAge(ageStr(a.pool_created_at))); }
   else if (ah < 6) { s += 10; r.push(t().rAge(ageStr(a.pool_created_at))); }
   else if (ah < 24) { s += 5; }
-  if (liq > 0 && fdv / liq > 100) { s += 20; r.push(t().rRatio(Math.round(fdv / liq))); }
+  if (liq > 0 && liq < 100 && fdv > 1000) { s += 20; r.push(t().rRatio("1000+")); }
+  else if (liq > 0 && fdv / liq > 100) { s += 20; r.push(t().rRatio(Math.round(fdv / liq))); }
   else if (liq > 0 && fdv / liq > 30) { s += 14; r.push(t().rRatio(Math.round(fdv / liq))); }
   else if (liq > 0 && fdv / liq > 10) { s += 8; r.push(t().rRatio(Math.round(fdv / liq))); }
   if (ch1 > 100) { s += 12; r.push(t().rPump(pct(ch1))); }
@@ -302,7 +304,7 @@ function scorePool(p) {
   var tot1 = (tx1.buys || 0) + (tx1.sells || 0);
   if (tot1 >= 20 && tx1.sells / tot1 > 0.65) { s += 10; r.push(t().rSell(Math.round(tx1.sells / tot1 * 100))); }
   else if (tot1 >= 20 && tx1.sells / tot1 > 0.55) { s += 5; r.push(t().rSell(Math.round(tx1.sells / tot1 * 100))); }
-  if (liq > 0 && vol / liq > 20) { s += 8; r.push(t().rChurn(Math.round(vol / liq))); }
+  if (liq >= 100 && vol / liq > 20) { s += 8; r.push(t().rChurn(Math.min(999, Math.round(vol / liq)))); }
   if (((tx24.buys || 0) + (tx24.sells || 0)) < 50 && ah > 1) { s += 6; r.push(t().rQuiet); }
   if (s > 100) s = 100;
   if (!r.length) r.push(t().rOk);
@@ -466,8 +468,8 @@ function cardHtml(p) {
   var a = p.attributes;
   var ch1 = num((a.price_change_percentage || {}).h1), ch24 = num((a.price_change_percentage || {}).h24);
   var tx24 = (a.transactions || {}).h24 || {};
-  var img = p._img ? "<img src='" + esc(p._img) + "' alt='' onerror=\"this.style.display='none'\">" : "";
-  return "<div class='card" + (selected === p ? " sel" : "") + "' onclick=\"openDetailByAddr('" + esc(a.address) + "')\">" +
+  var img = p._img ? "<img src='" + esc(p._img) + "' alt='' onerror=\"this.style.display='none'\">" : "<img alt='' src=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='%2312203a'/%3E%3Ctext x='20' y='27' font-size='18' fill='%2314f195' text-anchor='middle' font-family='Verdana'%3E?%3C/text%3E%3C/svg%3E\">";
+  return "<div class='card" + (selected === p ? " sel" : "") + "' id='card-" + esc(a.address) + "' onclick=\"openDetailByAddr('" + esc(a.address) + "')\">" +
     "<div class='head'>" + img + "<div><div class='sym'>" + esc(p._symbol) + "</div>" +
     "<div class='sub'>" + esc(p._name) + " • " + esc(p._dex) + " • " + (p._source === "new" ? t().fresh : t().trend) + "</div></div>" +
     "<span class='badge " + p._verdict + "'>" + verdictLabel(p._verdict) + "</span></div>" +
@@ -487,6 +489,10 @@ function openDetailByAddr(addr) {
   for (var i = 0; i < pools.length; i++) if (pools[i].attributes.address === addr) { openDetail(pools[i]); return; }
 }
 
+function closeDetail() {
+  document.getElementById("detail").style.display = "none";
+  selected = null; renderList();
+}
 function rpc(method, params) {
   var i = 0;
   function attempt() {
@@ -512,6 +518,8 @@ function openDetail(p, keepScroll) {
   renderList();
   var a = p.attributes;
   var d = document.getElementById("detail");
+  var cardEl = document.getElementById("card-" + a.address);
+  if (cardEl && cardEl.parentNode) cardEl.parentNode.insertBefore(d, cardEl.nextSibling);
   d.style.display = "block";
   d.innerHTML =
     "<h2>" + esc(p._symbol) + " <span class='badge " + p._verdict + "'>" + verdictLabel(p._verdict) + " • " + p._score + "/100</span></h2>" +
@@ -530,6 +538,7 @@ function openDetail(p, keepScroll) {
     "<button class='btn' onclick='copyVerdict()'>" + t().copyBtn + "</button>" +
     "<button class='btn alt' onclick='downloadCard()'>" + t().cardBtn + "</button>" +
     "<a href='https://www.geckoterminal.com/solana/pools/" + esc(a.address) + "' target='_blank'><button class='btn alt'>" + t().gtBtn + "</button></a>" +
+    "<button class='btn alt' onclick='closeDetail()'>" + (lang === "id" ? "Tutup" : "Close") + "</button>" +
     "<p id='copy-out' style='color:#7ee2a8;margin-top:8px'></p>";
   if (!keepScroll) d.scrollIntoView({ behavior: "smooth", block: "start" });
   drawChart(p);
@@ -564,7 +573,8 @@ function drawChart(p) {
       });
       ctx.stroke();
       ctx.fillStyle = "#93a5bd"; ctx.font = "22px Verdana";
-      ctx.fillText("$" + closes[closes.length - 1].toPrecision(4), pad, 34);
+      var last = closes[closes.length - 1];
+      ctx.fillText("$" + (last >= 0.01 ? last.toFixed(4) : last.toFixed(10).replace(/0+$/, "")), pad, 34);
     })
     .catch(function () {
       ctx.fillStyle = "#93a5bd"; ctx.font = "26px Verdana";
